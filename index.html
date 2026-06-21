@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kaya Africa — Technology-Enabled Logistics</title>
+<meta name="description" content="Kaya Africa connects cargo owners and verified carriers across Nigeria through one technology platform — real-time visibility, from request to delivery.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --white:#FFFFFF;
+    --paper:#FAFAFA;
+    --ink:#0B0B0C;
+    --ink-soft:#17181A;
+    --red:#E11428;
+    --red-deep:#7A0E16;
+    --steel:#585F66;
+    --steel-light:#8A8F94;
+    --line:#E2E4E7;
+    --line-dark:rgba(255,255,255,.14);
+    --font-display:'Big Shoulders Display', sans-serif;
+    --font-body:'Inter', sans-serif;
+    --font-mono:'IBM Plex Mono', monospace;
+    --container:1180px;
+    --gutter:clamp(20px, 5vw, 64px);
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:var(--font-body);
+    background:var(--white);
+    color:var(--ink);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  img{max-width:100%; display:block;}
+  a{color:inherit; text-decoration:none;}
+  ul,ol{list-style:none;}
+  h1,h2,h3{font-family:var(--font-display); font-weight:800; line-height:0.95; letter-spacing:-0.01em;}
+  :focus-visible{outline:3px solid var(--red); outline-offset:3px;}
+
+  .eyebrow, .route-stop{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+  }
+
+  /* ---------- Route line (signature element) ---------- */
+  .route-line{
+    position:fixed;
+    left:20px;
+    top:0;
+    bottom:0;
+    width:2px;
+    background:repeating-linear-gradient(to bottom, var(--steel-light) 0 6px, transparent 6px 14px);
+    z-index:40;
+    opacity:.35;
+    display:none;
+  }
+  @media(min-width:1020px){ .route-line{display:block;} }
+  .route-marker{
+    position:absolute;
+    top:0; left:50%;
+    width:10px; height:10px;
+    transform:translate(-50%,-50%);
+    border-radius:50%;
+    background:var(--red);
+    box-shadow:0 0 0 4px rgba(225,20,40,.18);
+    transition:top .08s linear;
+  }
+
+  /* ---------- Nav ---------- */
+  .nav{
+    position:sticky; top:0; z-index:50;
+    background:rgba(255,255,255,.88);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-inner{
+    max-width:var(--container);
+    margin:0 auto;
+    padding:16px var(--gutter);
+    display:flex; align-items:center; justify-content:space-between;
+    gap:24px;
+  }
+  .logo{
+    font-family:var(--font-display);
+    font-weight:900;
+    font-size:22px;
+    letter-spacing:.02em;
+  }
+  .logo span{color:var(--red);}
+  .nav-links{
+    display:none;
+    gap:32px;
+    font-size:14px;
+    font-weight:600;
+  }
+  .nav-links a{position:relative; padding:4px 0;}
+  .nav-links a::after{
+    content:'';
+    position:absolute; left:0; bottom:0;
+    width:0; height:2px; background:var(--red);
+    transition:width .25s ease;
+  }
+  .nav-links a:hover::after{width:100%;}
+  @media(min-width:860px){ .nav-links{display:flex;} }
+  .nav-toggle{
+    background:none; border:none; font-size:22px; cursor:pointer;
+    display:block;
+  }
+  @media(min-width:860px){ .nav-toggle{display:none;} }
+  .nav-cta{display:none;}
+  @media(min-width:860px){ .nav-cta{display:inline-flex;} }
+
+  .mobile-panel{
+    display:none;
+    flex-direction:column;
+    padding:8px var(--gutter) 20px;
+    border-bottom:1px solid var(--line);
+    background:var(--white);
+  }
+  .mobile-panel.open{display:flex;}
+  .mobile-panel a{padding:12px 0; font-weight:600; border-bottom:1px solid var(--line);}
+  .mobile-panel a:last-child{border-bottom:none;}
+
+  /* ---------- Buttons ---------- */
+  .btn{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:13px 26px;
+    font-weight:700; font-size:14px;
+    border-radius:2px;
+    border:1.5px solid transparent;
+    cursor:pointer;
+    transition:transform .2s ease, background .2s ease, color .2s ease, border-color .2s ease;
+  }
+  .btn:hover{transform:translateY(-2px);}
+  .btn-primary{background:var(--red); color:var(--white);}
+  .btn-primary:hover{background:var(--red-deep);}
+  .btn-dark{background:var(--ink); color:var(--white);}
+  .btn-dark:hover{background:var(--red);}
+  .btn-light{background:var(--white); color:var(--ink); border-color:rgba(255,255,255,.3);}
+  .btn-light:hover{background:var(--red); color:var(--white); border-color:var(--red);}
+  .btn-large{padding:17px 36px; font-size:15px;}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    position:relative;
+    min-height:92vh;
+    display:flex; flex-direction:column; justify-content:flex-end;
+    overflow:hidden;
+    background:var(--ink);
+  }
+  .hero-media{
+    position:absolute; inset:0;
+    will-change:transform;
+  }
+  .hero-media img{
+    width:100%; height:100%; object-fit:cover;
+    filter:saturate(1.05) contrast(1.05);
+    transform:scale(1.06);
+  }
+  .hero-overlay{
+    position:absolute; inset:0;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.55) 0%, rgba(225,20,40,.28) 46%, rgba(11,11,12,.86) 100%),
+      linear-gradient(90deg, rgba(11,11,12,.55) 0%, rgba(11,11,12,0) 38%);
+  }
+  .hero-content{
+    position:relative; z-index:2;
+    max-width:var(--container);
+    margin:0 auto;
+    width:100%;
+    padding:0 var(--gutter) 64px;
+    color:var(--white);
+  }
+  .hero .eyebrow{color:rgba(255,255,255,.85); margin-bottom:18px; display:block;}
+  .hero-title{
+    font-size:clamp(40px, 9vw, 96px);
+    text-transform:uppercase;
+    margin-bottom:20px;
+  }
+  .hero-sub{
+    max-width:520px;
+    font-size:clamp(15px,2vw,18px);
+    color:rgba(255,255,255,.88);
+    margin-bottom:36px;
+  }
+  .hero-fork{
+    display:flex; flex-direction:column;
+    max-width:680px;
+    border:1px solid rgba(255,255,255,.25);
+  }
+  @media(min-width:620px){ .hero-fork{flex-direction:row;} }
+  .fork-card{
+    flex:1;
+    display:flex; align-items:center; justify-content:space-between;
+    gap:12px;
+    padding:22px 24px;
+    font-weight:700; font-size:15px;
+    transition:background .25s ease, color .25s ease;
+  }
+  .fork-cargo{background:rgba(255,255,255,.92); color:var(--ink);}
+  .fork-cargo:hover{background:var(--white);}
+  .fork-carriers{background:rgba(11,11,12,.88); color:var(--white); border-top:1px solid rgba(255,255,255,.2);}
+  @media(min-width:620px){ .fork-carriers{border-top:none; border-left:1px solid rgba(255,255,255,.2);} }
+  .fork-carriers:hover{background:var(--red);}
+  .fork-arrow{transition:transform .25s ease;}
+  .fork-card:hover .fork-arrow{transform:translateX(4px);}
+
+  .scroll-cue{
+    position:absolute; bottom:18px; left:50%; transform:translateX(-50%);
+    z-index:2;
+  }
+  .scroll-cue span{
+    display:block; width:1px; height:34px;
+    background:rgba(255,255,255,.6);
+    animation:cueMove 1.8s ease-in-out infinite;
+  }
+  @keyframes cueMove{
+    0%{opacity:0; transform:translateY(-6px);}
+    40%{opacity:1;}
+    100%{opacity:0; transform:translateY(20px);}
+  }
+
+  /* ---------- Generic section rhythm ---------- */
+  section{padding:88px var(--gutter);}
+  .route-stop{color:var(--red); display:block; margin-bottom:14px;}
+
+  /* reveal-on-scroll */
+  [data-reveal]{opacity:0; transform:translateY(28px); transition:opacity .7s ease, transform .7s ease;}
+  [data-reveal].in{opacity:1; transform:translateY(0);}
+
+  /* ---------- Stats ---------- */
+  .stats{background:var(--paper); padding:48px var(--gutter);}
+  .stats-inner{
+    max-width:var(--container); margin:0 auto;
+    display:grid; grid-template-columns:repeat(2,1fr); gap:28px;
+  }
+  @media(min-width:760px){ .stats-inner{grid-template-columns:repeat(4,1fr);} }
+  .stat{border-left:2px solid var(--red); padding-left:14px;}
+  .stat-label{display:block; font-family:var(--font-mono); font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:var(--steel); margin-bottom:6px;}
+  .stat-value{display:block; font-family:var(--font-display); font-weight:800; font-size:clamp(18px,2.4vw,26px);}
+
+  /* ---------- Split ---------- */
+  .split{
+    display:flex; flex-direction:column;
+    max-width:var(--container); margin:0 auto;
+    padding:0; gap:0;
+  }
+  @media(min-width:900px){ .split{flex-direction:row;} }
+  .split-panel{
+    flex:1; padding:72px var(--gutter);
+  }
+  .split-cargo{background:var(--white); color:var(--ink); border-bottom:1px solid var(--line);}
+  @media(min-width:900px){ .split-cargo{border-bottom:none; border-right:1px solid var(--line);} }
+  .split-carriers{background:var(--ink); color:var(--white);}
+  .split-carriers .route-stop{color:var(--red);}
+  .split-panel h2{font-size:clamp(26px,3.4vw,38px); text-transform:uppercase; margin-bottom:18px;}
+  .panel-copy{max-width:420px; margin-bottom:24px; color:inherit; opacity:.85;}
+  .panel-list{margin-bottom:32px;}
+  .panel-list li{
+    position:relative; padding-left:20px; margin-bottom:10px; font-size:14.5px;
+  }
+  .panel-list li::before{
+    content:''; position:absolute; left:0; top:8px;
+    width:8px; height:2px; background:var(--red);
+  }
+
+  /* ---------- Technology ---------- */
+  .tech{background:var(--ink); color:var(--white); text-align:center;}
+  .tech .route-stop{color:var(--red);}
+  .tech-title{font-size:clamp(28px,4vw,46px); text-transform:uppercase; max-width:680px; margin:0 auto 18px;}
+  .tech-copy{max-width:560px; margin:0 auto 56px; color:rgba(255,255,255,.75);}
+  .tech-diagram{
+    display:flex; flex-direction:column; align-items:center; gap:0;
+    max-width:680px; margin:0 auto;
+  }
+  @media(min-width:760px){ .tech-diagram{flex-direction:row; justify-content:center;} }
+  .tech-node{
+    font-family:var(--font-mono); font-size:13px; letter-spacing:.04em;
+    border:1px solid var(--line-dark);
+    padding:18px 22px;
+    min-width:150px;
+    background:rgba(255,255,255,.03);
+  }
+  .tech-node-center{border-color:var(--red); color:var(--red); font-weight:700;}
+  .tech-line{
+    width:2px; height:40px; background:var(--line-dark);
+    align-self:center; position:relative; overflow:hidden;
+  }
+  @media(min-width:760px){ .tech-line{width:80px; height:2px;} }
+  .tech-line::after{
+    content:''; position:absolute; inset:0;
+    background:var(--red);
+    transform:scaleY(0); transform-origin:top;
+    transition:transform 1.1s ease;
+  }
+  @media(min-width:760px){
+    .tech-line::after{transform:scaleX(0); transform-origin:left;}
+  }
+  .tech-diagram.in .tech-line::after{transform:scale(1);}
+
+  /* ---------- How it works ---------- */
+  .how{max-width:var(--container); margin:0 auto;}
+  .how h2{font-size:clamp(28px,4vw,42px); text-transform:uppercase; margin-bottom:48px; max-width:560px;}
+  .how-steps{
+    display:grid; grid-template-columns:1fr; gap:36px;
+  }
+  @media(min-width:700px){ .how-steps{grid-template-columns:repeat(2,1fr);} }
+  @media(min-width:1020px){ .how-steps{grid-template-columns:repeat(4,1fr);} }
+  .how-steps li{border-top:2px solid var(--ink); padding-top:16px;}
+  .mile{font-family:var(--font-mono); font-size:11px; letter-spacing:.1em; color:var(--red);}
+  .how-steps h3{font-size:20px; text-transform:uppercase; margin:10px 0 8px;}
+  .how-steps p{font-size:14px; color:var(--steel);}
+
+  /* ---------- About ---------- */
+  .about{max-width:760px; margin:0 auto;}
+  .about h2{font-size:clamp(28px,4vw,42px); text-transform:uppercase; margin-bottom:20px;}
+  .about p{color:var(--steel); font-size:16px;}
+
+  /* ---------- Final CTA ---------- */
+  .cta-final{
+    background:linear-gradient(160deg, var(--red-deep) 0%, var(--ink) 60%);
+    color:var(--white);
+    text-align:center;
+  }
+  .cta-final .route-stop{color:rgba(255,255,255,.7);}
+  .cta-final h2{font-size:clamp(30px,5vw,54px); text-transform:uppercase; margin-bottom:40px;}
+  .cta-grid{
+    display:grid; grid-template-columns:1fr; gap:1px;
+    background:var(--line-dark);
+    max-width:760px; margin:0 auto 40px;
+    border:1px solid var(--line-dark);
+  }
+  @media(min-width:700px){ .cta-grid{grid-template-columns:repeat(3,1fr);} }
+  .cta-item{
+    background:rgba(0,0,0,.25);
+    padding:24px 18px;
+    display:flex; flex-direction:column; gap:6px;
+  }
+  .cta-item span{font-family:var(--font-mono); font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:rgba(255,255,255,.6);}
+  .cta-item strong{font-size:14.5px; font-weight:600;}
+
+  /* ---------- Footer ---------- */
+  .footer{background:var(--ink-soft); color:rgba(255,255,255,.6); padding:40px var(--gutter);}
+  .footer-inner{
+    max-width:var(--container); margin:0 auto;
+    display:flex; flex-direction:column; gap:18px; align-items:flex-start;
+  }
+  @media(min-width:700px){ .footer-inner{flex-direction:row; align-items:center; justify-content:space-between;} }
+  .footer-logo{color:var(--white);}
+  .footer-social{display:flex; gap:20px; font-size:13px; font-weight:600;}
+  .footer-social a:hover{color:var(--red);}
+  .footer-copy{font-size:12px; font-family:var(--font-mono);}
+
+  @media(prefers-reduced-motion: reduce){
+    *{animation:none !important; transition:none !important;}
+    html{scroll-behavior:auto;}
+    [data-reveal]{opacity:1; transform:none;}
+  }
+</style>
+</head>
+<body>
+
+  <div class="route-line" aria-hidden="true"><div class="route-marker" id="routeMarker"></div></div>
+
+  <header class="nav">
+    <div class="nav-inner">
+      <a href="#top" class="logo">KAYA<span>AFRICA</span></a>
+      <nav class="nav-links">
+        <a href="#cargo">Ship Cargo</a>
+        <a href="drive.html">Drive With Us</a>
+        <a href="#technology">Technology</a>
+        <a href="#about">About</a>
+      </nav>
+      <a href="quote.html" class="btn btn-primary nav-cta">Get a Quote</a>
+      <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">☰</button>
+    </div>
+    <div class="mobile-panel" id="mobilePanel">
+      <a href="#cargo">Ship Cargo</a>
+      <a href="drive.html">Drive With Us</a>
+      <a href="#technology">Technology</a>
+      <a href="#about">About</a>
+      <a href="quote.html"">Get a Quote</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="top">
+      <div class="hero-media" id="heroMedia">
+        <img src="https://images.pexels.com/photos/193667/pexels-photo-193667.jpeg?auto=compress&cs=tinysrgb&w=1920" alt="Freight truck on the highway, representing Kaya Africa's logistics network">
+        <div class="hero-overlay"></div>
+      </div>
+      <div class="hero-content">
+        <span class="eyebrow">Est. 2019 — Lagos, Nigeria</span>
+        <h1 class="hero-title">Every load<br>has a route.</h1>
+        <p class="hero-sub">Kaya Africa is the technology layer connecting cargo owners and verified carriers — real-time visibility, from request to delivery.</p>
+        <div class="hero-fork">
+          <a href="#cargo" class="fork-card fork-cargo">
+            <span class="fork-label">I have cargo to move</span>
+            <span class="fork-arrow">→</span>
+          </a>
+          <a href="drive.html" class="fork-card fork-carriers">
+            <span class="fork-label">I drive a truck</span>
+            <span class="fork-arrow">→</span>
+          </a>
+        </div>
+      </div>
+      <div class="scroll-cue" aria-hidden="true"><span></span></div>
+    </section>
+
+    <section class="stats" data-reveal>
+      <div class="stats-inner">
+        <div class="stat"><span class="stat-label">Founded</span><span class="stat-value">2019</span></div>
+        <div class="stat"><span class="stat-label">HQ</span><span class="stat-value">Lagos</span></div>
+        <div class="stat"><span class="stat-label">Dispatch</span><span class="stat-value">24 / 7</span></div>
+        <div class="stat"><span class="stat-label">Model</span><span class="stat-value">Asset-light → heavy</span></div>
+      </div>
+    </section>
+
+    <div class="split">
+      <article class="split-panel split-cargo" id="cargo" data-reveal>
+        <span class="route-stop">Stop 01 — Cargo Owners</span>
+        <h2>Move freight without owning a fleet.</h2>
+        <p class="panel-copy">Hand your transportation program to a dedicated logistics team. Request a truck, track it in real time, and pay for the move — not the overhead.</p>
+        <ul class="panel-list">
+          <li>Real-time shipment visibility</li>
+          <li>Vetted, verified carriers</li>
+          <li>Transparent, upfront pricing</li>
+        </ul>
+        <a href="quote.html" class="btn btn-dark">Request a Quote</a>
+      </article>
+      <article class="split-panel split-carriers" id="carriers" data-reveal>
+        <span class="route-stop">Stop 02 — Transporters</span>
+        <h2>Consistent freight. Fewer empty miles.</h2>
+        <p class="panel-copy">Join a network that keeps your truck working. Get matched with loads along your route and get paid reliably, every trip.</p>
+        <ul class="panel-list">
+          <li>Steady freight matching</li>
+          <li>Reduced empty-mile waste</li>
+          <li>Simple digital onboarding</li>
+        </ul>
+        <a href="drive.html" class="btn btn-light">Apply to Drive</a>
+      </article>
+    </div>
+
+    <section class="tech" id="technology" data-reveal>
+      <span class="route-stop">Stop 03 — Technology</span>
+      <h2 class="tech-title">The platform is the product.</h2>
+      <p class="tech-copy">Every shipment runs through a single system — connecting the people who have cargo, the trucks that move it, and the team coordinating the route.</p>
+      <div class="tech-diagram" id="techDiagram">
+        <div class="tech-node">Cargo Owner</div>
+        <div class="tech-line"></div>
+        <div class="tech-node tech-node-center">Kaya Platform</div>
+        <div class="tech-line"></div>
+        <div class="tech-node">Carrier</div>
+      </div>
+    </section>
+
+    <section class="how" data-reveal>
+      <span class="route-stop">Stop 04 — How It Works</span>
+      <h2>From request to delivery.</h2>
+      <ol class="how-steps">
+        <li><span class="mile">Mile 01</span><h3>Request</h3><p>Tell us what's moving, and where it needs to go.</p></li>
+        <li><span class="mile">Mile 02</span><h3>Match</h3><p>We pair your load with a verified carrier on route.</p></li>
+        <li><span class="mile">Mile 03</span><h3>Move</h3><p>Track the shipment in real time, start to finish.</p></li>
+        <li><span class="mile">Mile 04</span><h3>Deliver</h3><p>Confirmed delivery, with a full digital record.</p></li>
+      </ol>
+    </section>
+
+    <section class="about" id="about" data-reveal>
+      <span class="route-stop">Stop 05 — About</span>
+      <h2>Built for the road ahead.</h2>
+      <p>Kaya Africa started in 2019 as an asset-light, tech-enabled transportation provider — connecting cargo owners with carriers across Nigeria. We're now building toward an asset-heavy model, adding our own fleet and investing in cleaner vehicles, with one goal: to become the most technologically advanced, environmentally responsible transportation company in Africa.</p>
+    </section>
+
+    <section class="cta-final" id="contact" data-reveal>
+      <span class="route-stop">Destination — Contact</span>
+      <h2>Let's get it moving.</h2>
+      <div class="cta-grid">
+        <a href="tel:+2347034106000" class="cta-item"><span>Call</span><strong>0703 410 6000</strong></a>
+        <a href="#" class="cta-item"><span>Visit</span><strong>3A Gbenga Ademulegun Ln, Parkview, Lagos</strong></a>
+        <a href="#" class="cta-item"><span>Hours</span><strong>Open 24 hours</strong></a>
+      </div>
+      <a href="quote.html" class="btn btn-primary btn-large">Get a Quote</a>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="logo footer-logo">KAYA<span>AFRICA</span></div>
+      <div class="footer-social">
+        <a href="#" target="_blank" rel="noopener">Instagram</a>
+        <a href="#" target="_blank" rel="noopener">LinkedIn</a>
+        <a href="#" target="_blank" rel="noopener">X</a>
+      </div>
+      <p class="footer-copy">© 2026 Kaya Africa Technology Limited.</p>
+    </div>
+  </footer>
+
+<script>
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Mobile nav toggle
+  const navToggle = document.getElementById('navToggle');
+  const mobilePanel = document.getElementById('mobilePanel');
+  navToggle.addEventListener('click', () => {
+    const open = mobilePanel.classList.toggle('open');
+    navToggle.setAttribute('aria-expanded', open);
+    navToggle.textContent = open ? '✕' : '☰';
+  });
+  mobilePanel.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+    mobilePanel.classList.remove('open');
+    navToggle.setAttribute('aria-expanded', false);
+    navToggle.textContent = '☰';
+  }));
+
+  // Scroll-reveal
+  const revealEls = document.querySelectorAll('[data-reveal]');
+  const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('in');
+        revealObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.18 });
+  revealEls.forEach(el => revealObserver.observe(el));
+
+  // Tech diagram line draw
+  const techDiagram = document.getElementById('techDiagram');
+  const techObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('in');
+        techObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.4 });
+  if (techDiagram) techObserver.observe(techDiagram);
+
+  // Route marker travels with scroll progress
+  const routeMarker = document.getElementById('routeMarker');
+  function updateRouteMarker() {
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = docHeight > 0 ? scrollTop / docHeight : 0;
+    const trackHeight = window.innerHeight;
+    if (routeMarker) routeMarker.style.top = (progress * trackHeight) + 'px';
+  }
+  window.addEventListener('scroll', updateRouteMarker, { passive: true });
+  updateRouteMarker();
+
+  // Subtle 3D tilt on hero image
+  const heroMedia = document.getElementById('heroMedia');
+  if (heroMedia && !reduceMotion && window.matchMedia('(min-width: 760px)').matches) {
+    document.querySelector('.hero').addEventListener('mousemove', (e) => {
+      const { innerWidth, innerHeight } = window;
+      const x = (e.clientX / innerWidth - 0.5) * 2;
+      const y = (e.clientY / innerHeight - 0.5) * 2;
+      heroMedia.style.transform = `scale(1.06) rotateX(${y * -2}deg) rotateY(${x * 2}deg)`;
+    });
+    document.querySelector('.hero').addEventListener('mouseleave', () => {
+      heroMedia.style.transform = 'scale(1.06)';
+    });
+  }
+</script>
+</body>
+</html>
